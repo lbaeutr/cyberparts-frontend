@@ -38,4 +38,8 @@ export default [
     files: ["**/*.test.{js,jsx}", "src/test/**"],
     languageOptions: { globals: vitestGlobals },
   },
+  {
+    files: ["e2e/**/*.js", "playwright.config.js"],
+    languageOptions: { globals: { ...globals.node } },
+  },
 ];
