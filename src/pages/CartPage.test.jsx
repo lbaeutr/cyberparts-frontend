@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithProviders } from "../test/render";
+import { makeQueryClient, renderWithProviders } from "../test/render";
 import CartPage from "./CartPage";
 
 const mocks = vi.hoisted(() => ({
@@ -176,5 +176,48 @@ describe("CartPage", () => {
     await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
 
     expect(await screen.findByText("Stock insuficiente")).toBeInTheDocument();
+  });
+
+  it("shows the 500 fallback when checkout fails", async () => {
+    mocks.create.mockRejectedValue({ response: { status: 500, data: {} } });
+    seedCart();
+    const user = userEvent.setup();
+    renderCart();
+
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+
+    expect(await screen.findByText("No se pudo procesar el pedido")).toBeInTheDocument();
+  });
+
+  it("shows the network error when checkout fails", async () => {
+    mocks.create.mockRejectedValue(new Error("Network Error"));
+    seedCart();
+    const user = userEvent.setup();
+    renderCart();
+
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+
+    expect(await screen.findByText("No hay conexión con el servidor.")).toBeInTheDocument();
+  });
+
+  it("invalidates orders and products after checkout", async () => {
+    const queryClient = makeQueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    seedCart();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/carrito" element={<CartPage />} />
+        <Route path="/pedidos" element={<div>pagina pedidos</div>} />
+      </Routes>,
+      { route: "/carrito", queryClient }
+    );
+
+    await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+
+    await waitFor(() => {
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["orders"] });
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["products"] });
+    });
   });
 });

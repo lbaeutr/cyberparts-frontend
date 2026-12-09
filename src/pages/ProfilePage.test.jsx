@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithProviders } from "../test/render";
+import { makeQueryClient, renderWithProviders } from "../test/render";
 import ProfilePage from "./ProfilePage";
 
 const mocks = vi.hoisted(() => ({
@@ -253,5 +253,45 @@ describe("ProfilePage", () => {
     expect(
       await screen.findByText("No se pudo comprobar la vinculación con GitHub.")
     ).toBeInTheDocument();
+  });
+
+  it("shows the 500 fallback when changing the password", async () => {
+    mocks.changePassword.mockRejectedValue({ response: { status: 500, data: {} } });
+    const user = userEvent.setup();
+    renderWithProviders(<ProfilePage />);
+    await screen.findByRole("button", { name: "Vincular GitHub" });
+
+    await fillPassword(user, {
+      current: "Test1234!",
+      next: "Nueva123!",
+      confirm: "Nueva123!",
+    });
+
+    expect(await screen.findByText("No se pudo cambiar la contraseña.")).toBeInTheDocument();
+  });
+
+  it("shows the network error when unlinking github", async () => {
+    mocks.oauthAccounts.mockResolvedValue({ github: linkedAccount });
+    mocks.unlinkGithub.mockRejectedValue(new Error("Network Error"));
+    const user = userEvent.setup();
+    renderWithProviders(<ProfilePage />);
+
+    await user.click(await screen.findByRole("button", { name: "Desvincular GitHub" }));
+
+    expect(await screen.findByText("No hay conexión con el servidor.")).toBeInTheDocument();
+  });
+
+  it("invalidates the oauth accounts cache after unlinking github", async () => {
+    mocks.oauthAccounts.mockResolvedValue({ github: linkedAccount });
+    const queryClient = makeQueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const user = userEvent.setup();
+    renderWithProviders(<ProfilePage />, { queryClient });
+
+    await user.click(await screen.findByRole("button", { name: "Desvincular GitHub" }));
+
+    await waitFor(() => {
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["oauth-accounts"] });
+    });
   });
 });

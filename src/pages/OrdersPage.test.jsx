@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithProviders } from "../test/render";
+import { makeQueryClient, renderWithProviders } from "../test/render";
 import OrdersPage from "./OrdersPage";
 
 const mocks = vi.hoisted(() => ({
@@ -146,5 +146,47 @@ describe("OrdersPage", () => {
     renderWithProviders(<OrdersPage />);
 
     expect(await screen.findByText("No se pudieron cargar los pedidos.")).toBeInTheDocument();
+  });
+
+  it("shows the 409 conflict detail when changing the status", async () => {
+    mocks.auth.current = { user: { id: 1, username: "smith" }, hasRole: () => true };
+    mocks.setStatus.mockRejectedValue({
+      response: { status: 409, data: { detail: "Transición de estado no permitida" } },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<OrdersPage />);
+    await screen.findByText("Pedido #5");
+
+    await user.selectOptions(screen.getByLabelText("Estado del pedido 5"), "PAID");
+
+    expect(await screen.findByText("Transición de estado no permitida")).toBeInTheDocument();
+  });
+
+  it("shows the network error when changing the status", async () => {
+    mocks.auth.current = { user: { id: 1, username: "smith" }, hasRole: () => true };
+    mocks.setStatus.mockRejectedValue(new Error("Network Error"));
+    const user = userEvent.setup();
+    renderWithProviders(<OrdersPage />);
+    await screen.findByText("Pedido #5");
+
+    await user.selectOptions(screen.getByLabelText("Estado del pedido 5"), "PAID");
+
+    expect(await screen.findByText("No hay conexión con el servidor.")).toBeInTheDocument();
+  });
+
+  it("invalidates orders and products after changing the status", async () => {
+    mocks.auth.current = { user: { id: 1, username: "smith" }, hasRole: () => true };
+    const queryClient = makeQueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const user = userEvent.setup();
+    renderWithProviders(<OrdersPage />, { queryClient });
+    await screen.findByText("Pedido #5");
+
+    await user.selectOptions(screen.getByLabelText("Estado del pedido 5"), "PAID");
+
+    await waitFor(() => {
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["orders"] });
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["products"] });
+    });
   });
 });

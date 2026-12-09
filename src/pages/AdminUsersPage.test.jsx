@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithProviders } from "../test/render";
+import { makeQueryClient, renderWithProviders } from "../test/render";
 import AdminUsersPage from "./AdminUsersPage";
 
 const mocks = vi.hoisted(() => ({
@@ -159,6 +159,57 @@ describe("AdminUsersPage", () => {
 
     await waitFor(() => {
       expect(mocks.remove).toHaveBeenCalledWith(2);
+    });
+  });
+
+  it("shows the 409 conflict detail when changing a role", async () => {
+    mocks.setRole.mockRejectedValue({
+      response: { status: 409, data: { detail: "No puedes cambiar el rol del último admin" } },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<AdminUsersPage />);
+    await screen.findByText("neo");
+
+    await user.selectOptions(screen.getByLabelText("Rol de neo"), "GESTOR");
+
+    expect(
+      await screen.findByText("No puedes cambiar el rol del último admin")
+    ).toBeInTheDocument();
+  });
+
+  it("shows the network error when changing the account state", async () => {
+    mocks.setActive.mockRejectedValue(new Error("Network Error"));
+    const user = userEvent.setup();
+    renderWithProviders(<AdminUsersPage />);
+    await screen.findByText("neo");
+
+    await user.click(within(rowOf("neo")).getByRole("button", { name: "Desactivar" }));
+
+    expect(await screen.findByText("No hay conexión con el servidor.")).toBeInTheDocument();
+  });
+
+  it("shows the 500 fallback when deleting a user", async () => {
+    mocks.remove.mockRejectedValue({ response: { status: 500, data: {} } });
+    const user = userEvent.setup();
+    renderWithProviders(<AdminUsersPage />);
+    await screen.findByText("neo");
+
+    await user.click(within(rowOf("neo")).getByRole("button", { name: "Eliminar" }));
+
+    expect(await screen.findByText("No se pudo desactivar el usuario")).toBeInTheDocument();
+  });
+
+  it("invalidates the users cache after changing a role", async () => {
+    const queryClient = makeQueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const user = userEvent.setup();
+    renderWithProviders(<AdminUsersPage />, { queryClient });
+    await screen.findByText("neo");
+
+    await user.selectOptions(screen.getByLabelText("Rol de neo"), "GESTOR");
+
+    await waitFor(() => {
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["users"] });
     });
   });
 });

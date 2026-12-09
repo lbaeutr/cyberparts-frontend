@@ -16,9 +16,10 @@ export function makeQueryClient() {
   });
 }
 
-export function renderWithProviders(ui, { route = "/" } = {}) {
+export function renderWithProviders(ui, { route = "/", queryClient } = {}) {
+  const client = queryClient ?? makeQueryClient();
   return render(
-    <QueryClientProvider client={makeQueryClient()}>
+    <QueryClientProvider client={client}>
       <ThemeProvider>
         <ToastProvider>
           <MemoryRouter initialEntries={[route]}>

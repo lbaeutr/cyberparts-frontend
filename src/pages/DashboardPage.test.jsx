@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithProviders } from "../test/render";
+import { makeQueryClient, renderWithProviders } from "../test/render";
 import DashboardPage from "./DashboardPage";
 
 const mocks = vi.hoisted(() => ({
@@ -187,5 +187,62 @@ describe("DashboardPage", () => {
     await user.click(screen.getByRole("button", { name: "Crear producto" }));
 
     expect(await screen.findByText("Precio invalido")).toBeInTheDocument();
+  });
+
+  it("shows the 409 conflict detail when saving", async () => {
+    mocks.create.mockRejectedValue({
+      response: { status: 409, data: { detail: "El producto ya existe" } },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<DashboardPage />);
+    await screen.findByText("Servomotor X1");
+
+    await user.type(screen.getByLabelText("Nombre"), "Nuevo servo");
+    await user.type(screen.getByLabelText("Precio"), "25.5");
+    await user.click(screen.getByRole("button", { name: "Crear producto" }));
+
+    expect(await screen.findByText("El producto ya existe")).toBeInTheDocument();
+  });
+
+  it("shows the 500 fallback when saving", async () => {
+    mocks.create.mockRejectedValue({ response: { status: 500, data: {} } });
+    const user = userEvent.setup();
+    renderWithProviders(<DashboardPage />);
+    await screen.findByText("Servomotor X1");
+
+    await user.type(screen.getByLabelText("Nombre"), "Nuevo servo");
+    await user.type(screen.getByLabelText("Precio"), "25.5");
+    await user.click(screen.getByRole("button", { name: "Crear producto" }));
+
+    expect(await screen.findByText("Error al guardar")).toBeInTheDocument();
+  });
+
+  it("shows the network error when deactivating", async () => {
+    mocks.remove.mockRejectedValue(new Error("Network Error"));
+    const user = userEvent.setup();
+    renderWithProviders(<DashboardPage />);
+    await screen.findByText("Servomotor X1");
+
+    const row = screen.getByText("Servomotor X1").closest("tr");
+    await user.click(within(row).getByRole("button", { name: "Desactivar" }));
+
+    expect(await screen.findByText("No hay conexión con el servidor.")).toBeInTheDocument();
+  });
+
+  it("invalidates the product caches after saving", async () => {
+    const queryClient = makeQueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const user = userEvent.setup();
+    renderWithProviders(<DashboardPage />, { queryClient });
+    await screen.findByText("Servomotor X1");
+
+    await user.type(screen.getByLabelText("Nombre"), "Nuevo servo");
+    await user.type(screen.getByLabelText("Precio"), "25.5");
+    await user.click(screen.getByRole("button", { name: "Crear producto" }));
+
+    await waitFor(() => {
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["products"] });
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["product"] });
+    });
   });
 });
