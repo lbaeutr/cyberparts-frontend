@@ -128,7 +128,9 @@ export default function AdminUsersPage() {
               <th scope="col">Correo</th>
               <th scope="col">Rol</th>
               <th scope="col">Estado</th>
-              <th scope="col"></th>
+              <th scope="col">
+                <span className="sr-only">Acciones</span>
+              </th>
             </tr>
           </thead>
           <tbody>

@@ -109,7 +109,7 @@ export default function OrdersPage() {
           return (
             <div className="card" key={order.id}>
               <div className="row">
-                <h3 style={{ margin: 0 }}>Pedido #{order.id}</h3>
+                <h2 style={{ margin: 0 }}>Pedido #{order.id}</h2>
                 <span className={`badge status-${order.status}`}>{ORDER_STATUS[order.status]}</span>
                 {isStaff && (
                   <span className="muted">{order.username || `usuario #${order.user_id}`}</span>

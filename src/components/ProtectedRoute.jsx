@@ -16,7 +16,7 @@ export default function ProtectedRoute({ roles, children }) {
   if (roles && !roles.includes(user.role)) {
     return (
       <div className="card">
-        <h3>Acceso denegado</h3>
+        <h2>Acceso denegado</h2>
         <p className="muted">No tienes permisos para ver esta sección.</p>
       </div>
     );

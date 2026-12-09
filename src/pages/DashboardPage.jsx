@@ -92,7 +92,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="card" style={{ marginBottom: "1.5rem" }}>
-        <h3>{editingId ? `Editando producto #${editingId}` : "Nuevo producto"}</h3>
+        <h2>{editingId ? `Editando producto #${editingId}` : "Nuevo producto"}</h2>
         <form onSubmit={submit} className="form-grid">
           <div className="field">
             <label htmlFor="product-name">Nombre</label>
@@ -206,13 +206,17 @@ export default function DashboardPage() {
             <table className="table">
               <thead>
                 <tr>
-                  <th scope="col"></th>
+                  <th scope="col">
+                    <span className="sr-only">Icono</span>
+                  </th>
                   <th scope="col">Producto</th>
                   <th scope="col">Categoría</th>
                   <th scope="col">Precio</th>
                   <th scope="col">Stock</th>
                   <th scope="col">Estado</th>
-                  <th scope="col"></th>
+                  <th scope="col">
+                    <span className="sr-only">Acciones</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>

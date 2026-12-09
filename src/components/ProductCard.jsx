@@ -26,7 +26,7 @@ function ProductCard({ product }) {
         <span className="eyebrow">{product.category}</span>
         <span>stock {product.stock}</span>
       </div>
-      <h3 style={{ margin: 0, fontSize: "1rem" }}>{product.name}</h3>
+      <h2 style={{ margin: 0, fontSize: "1rem" }}>{product.name}</h2>
       <p className="muted" style={{ margin: 0, fontSize: "0.82rem", flex: 1 }}>
         {product.description.slice(0, 90)}
         {product.description.length > 90 ? "…" : ""}

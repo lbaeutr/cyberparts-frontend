@@ -128,7 +128,7 @@ export default function ProfilePage() {
 
       <div className="grid">
         <div className="card">
-          <h3>Datos de la cuenta</h3>
+          <h2>Datos de la cuenta</h2>
           <p>
             <strong>{user.username}</strong>
           </p>
@@ -137,7 +137,7 @@ export default function ProfilePage() {
         </div>
 
         <div className="card">
-          <h3>Contraseña</h3>
+          <h2>Contraseña</h2>
           {!user.has_password && (
             <p className="muted" style={{ fontSize: "0.85rem" }}>
               Tu cuenta entra solo con GitHub. Define una contraseña para poder acceder sin GitHub y
@@ -194,7 +194,7 @@ export default function ProfilePage() {
         </div>
 
         <div className="card">
-          <h3>GitHub</h3>
+          <h2>GitHub</h2>
           {linkError && (
             <div className="alert error" role="alert">
               {linkError}

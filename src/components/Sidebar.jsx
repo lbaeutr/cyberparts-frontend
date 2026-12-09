@@ -76,7 +76,7 @@ export default function Sidebar({ open, onClose }) {
           if (window.innerWidth <= 860) onClose();
         }}
       >
-        <h4>Navegación</h4>
+        <h2 className="side-heading">Navegación</h2>
         {mainItems.map((item) => (
           <Link
             key={item.to}
@@ -87,7 +87,7 @@ export default function Sidebar({ open, onClose }) {
           </Link>
         ))}
 
-        <h4>Categorías</h4>
+        <h2 className="side-heading">Categorías</h2>
         {categories.map((item) => (
           <Link
             key={item.category ?? item.to}
@@ -104,7 +104,7 @@ export default function Sidebar({ open, onClose }) {
 
         {managementItems.length > 0 && (
           <>
-            <h4>Gestión</h4>
+            <h2 className="side-heading">Gestión</h2>
             {managementItems.map((item) => (
               <Link
                 key={item.to}
