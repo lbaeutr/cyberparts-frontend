@@ -1,7 +1,10 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 
+import MobileTabBar from "../components/MobileTabBar";
+import NativeBackButton from "../components/NativeBackButton";
 import Navbar from "../components/Navbar";
+import OfflineNotice from "../components/OfflineNotice";
 import Sidebar from "../components/Sidebar";
 
 function useIsMobile() {
@@ -19,6 +22,7 @@ function useIsMobile() {
 export default function AppLayout() {
   const [open, setOpen] = useState(() => window.innerWidth > 860);
   const isMobile = useIsMobile();
+  const closeSidebar = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (!isMobile || !open) return;
@@ -34,9 +38,11 @@ export default function AppLayout() {
       <a className="skip-link" href="#contenido">
         Saltar al contenido
       </a>
+      <NativeBackButton sidebarOpen={isMobile && open} onCloseSidebar={closeSidebar} />
       <Navbar onToggleSidebar={() => setOpen((v) => !v)} sidebarOpen={open} />
+      <OfflineNotice />
       <div className="body-row">
-        <Sidebar open={open} onClose={() => setOpen(false)} />
+        <Sidebar open={open} onClose={closeSidebar} />
         <main id="contenido" className="content" tabIndex={-1}>
           <Suspense
             fallback={
@@ -52,6 +58,7 @@ export default function AppLayout() {
       <footer className="footer">
         CyberParts © {new Date().getFullYear()} — Tienda de piezas robóticas · PPS
       </footer>
+      {isMobile && <MobileTabBar onNavigate={closeSidebar} />}
     </div>
   );
 }

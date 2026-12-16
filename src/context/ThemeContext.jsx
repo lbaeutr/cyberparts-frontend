@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 const ThemeContext = createContext(null);
 const STORAGE_KEY = "cyberparts-theme";
 
+export const THEME_COLORS = { dark: "#0a0e14", light: "#eef3f8" };
+
 function readStoredTheme() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -17,6 +19,8 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", THEME_COLORS[theme]);
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {

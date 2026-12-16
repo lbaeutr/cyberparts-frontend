@@ -11,9 +11,15 @@
   --sidebar-w: 260px;
   --navbar-h: 62px;
   --transition: 160ms ease;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --keyboard-height: 0px;
 }
 
 html[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0a0e14;
   --bg-alt: #0e141d;
   --surface: #111a26;
@@ -28,6 +34,7 @@ html[data-theme="dark"] {
 }
 
 html[data-theme="light"] {
+  color-scheme: light;
   --bg: #eef3f8;
   --bg-alt: #e2eaf3;
   --surface: #ffffff;
@@ -116,17 +123,18 @@ code,
 
 /* ---------- Layout ---------- */
 .app-shell {
-  min-height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
 
 .navbar {
-  height: var(--navbar-h);
+  height: calc(var(--navbar-h) + var(--safe-top));
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0 1.25rem;
+  padding: var(--safe-top) max(1.25rem, var(--safe-right)) 0 max(1.25rem, var(--safe-left));
   background: color-mix(in srgb, var(--bg-alt) 88%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
@@ -201,10 +209,11 @@ code,
   flex: 0 0 var(--sidebar-w);
   border-right: 1px solid var(--border);
   background: color-mix(in srgb, var(--bg-alt) 70%, transparent);
-  padding: 1.25rem 0.9rem;
+  padding: 1.25rem 0.9rem 1.25rem max(0.9rem, var(--safe-left));
   position: sticky;
-  top: var(--navbar-h);
-  height: calc(100vh - var(--navbar-h));
+  top: calc(var(--navbar-h) + var(--safe-top));
+  height: calc(100vh - var(--navbar-h) - var(--safe-top));
+  height: calc(100dvh - var(--navbar-h) - var(--safe-top));
   overflow-y: auto;
   transition: margin-left var(--transition);
 }
@@ -253,15 +262,33 @@ code,
 .content {
   flex: 1;
   min-width: 0;
-  padding: 1.75rem clamp(1rem, 3vw, 3rem) 4rem;
+  padding: 1.75rem calc(clamp(1rem, 3vw, 3rem) + var(--safe-right)) calc(4rem + var(--safe-bottom))
+    calc(clamp(1rem, 3vw, 3rem) + var(--safe-left));
+}
+
+.offline-banner {
+  position: sticky;
+  top: calc(var(--navbar-h) + var(--safe-top));
+  z-index: 39;
+  padding: 0.45rem calc(0.9rem + var(--safe-right)) 0.45rem calc(0.9rem + var(--safe-left));
+  background: color-mix(in srgb, var(--neon-amber) 18%, var(--bg-alt));
+  border-bottom: 1px solid color-mix(in srgb, var(--neon-amber) 55%, var(--border));
+  color: var(--neon-amber);
+  font-size: 0.78rem;
+  text-align: center;
 }
 
 .footer {
   border-top: 1px solid var(--border);
-  padding: 1rem 1.5rem;
+  padding: 1rem calc(1.5rem + var(--safe-right)) calc(1rem + var(--safe-bottom))
+    calc(1.5rem + var(--safe-left));
   color: var(--text-dim);
   font-size: 0.8rem;
   text-align: center;
+}
+
+.mobile-tabbar {
+  display: none;
 }
 
 /* ---------- Components ---------- */
@@ -641,8 +668,9 @@ textarea:focus {
   .sidebar {
     position: fixed;
     z-index: 30;
-    height: calc(100vh - var(--navbar-h));
-    top: var(--navbar-h);
+    height: calc(100vh - var(--navbar-h) - var(--safe-top));
+    height: calc(100dvh - var(--navbar-h) - var(--safe-top));
+    top: calc(var(--navbar-h) + var(--safe-top));
     left: 0;
     margin-left: calc(-1 * var(--sidebar-w));
   }
@@ -660,6 +688,68 @@ textarea:focus {
     background: rgba(0, 0, 0, 0.55);
     backdrop-filter: blur(2px);
   }
+  .content {
+    padding-bottom: calc(6rem + var(--safe-bottom));
+  }
+  .mobile-tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 15;
+    display: flex;
+    gap: 0.15rem;
+    justify-content: space-around;
+    padding: 0.35rem max(0.35rem, var(--safe-right)) calc(0.35rem + var(--safe-bottom))
+      max(0.35rem, var(--safe-left));
+    background: color-mix(in srgb, var(--bg-alt) 95%, transparent);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+  }
+  html[data-keyboard-open="true"] .mobile-tabbar {
+    display: none;
+  }
+  .mobile-tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    min-height: 48px;
+    padding: 0.2rem 0.25rem;
+    border-radius: 8px;
+    color: var(--text-dim);
+    font-size: 0.68rem;
+    line-height: 1.1;
+    text-align: center;
+  }
+  .mobile-tab:hover {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .mobile-tab.active {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .mobile-tab-icon {
+    font-size: 1.05rem;
+    line-height: 1;
+  }
+  .btn,
+  .icon-btn,
+  input,
+  select,
+  textarea,
+  .side-link,
+  .nav-item {
+    min-height: 44px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -676,23 +766,32 @@ textarea:focus {
   }
   .navbar {
     gap: 0.5rem;
-    padding: 0 0.75rem;
+    padding: var(--safe-top) max(0.75rem, var(--safe-right)) 0 max(0.75rem, var(--safe-left));
   }
   .content {
-    padding-left: 0.9rem;
-    padding-right: 0.9rem;
+    padding-right: calc(0.9rem + var(--safe-right));
+    padding-left: calc(0.9rem + var(--safe-left));
   }
 }
 
 .toast-stack {
   position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+  right: max(1rem, var(--safe-right));
+  bottom: calc(1rem + var(--safe-bottom));
   z-index: 1000;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   max-width: min(360px, calc(100vw - 2rem));
+}
+@media (max-width: 860px) {
+  .toast-stack {
+    right: max(0.75rem, var(--safe-right));
+    bottom: calc(4.75rem + var(--safe-bottom));
+  }
+  html[data-keyboard-open="true"] .toast-stack {
+    bottom: calc(var(--keyboard-height) + 1rem + var(--safe-bottom));
+  }
 }
 .toast {
   display: flex;
@@ -736,7 +835,7 @@ textarea:focus {
   font-weight: 700;
 }
 .skip-link:focus {
-  top: 0.5rem;
+  top: calc(0.5rem + var(--safe-top));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -759,7 +858,7 @@ textarea:focus {
   }
   .navbar {
     gap: 0.35rem;
-    padding: 0 0.5rem;
+    padding: var(--safe-top) max(0.5rem, var(--safe-right)) 0 max(0.5rem, var(--safe-left));
   }
   .navbar .btn {
     padding: 0.35rem 0.55rem;

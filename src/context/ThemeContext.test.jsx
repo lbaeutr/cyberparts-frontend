@@ -63,4 +63,22 @@ describe("ThemeContext", () => {
     expect(document.documentElement).toHaveAttribute("data-theme", "light");
     expect(localStorage.getItem(STORAGE_KEY)).toBe("light");
   });
+
+  it("keeps the theme-color meta in sync", async () => {
+    const meta = document.createElement("meta");
+    meta.setAttribute("name", "theme-color");
+    meta.setAttribute("content", "#000000");
+    document.head.appendChild(meta);
+    const user = userEvent.setup();
+
+    try {
+      renderTheme();
+      expect(meta).toHaveAttribute("content", "#0a0e14");
+
+      await user.click(screen.getByRole("button", { name: "toggle" }));
+      expect(meta).toHaveAttribute("content", "#eef3f8");
+    } finally {
+      meta.remove();
+    }
+  });
 });

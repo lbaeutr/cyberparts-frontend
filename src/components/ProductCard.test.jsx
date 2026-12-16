@@ -8,6 +8,7 @@ import ProductCard from "./ProductCard";
 const mocks = vi.hoisted(() => ({
   add: vi.fn(),
   hasRole: vi.fn(),
+  hapticTap: vi.fn(),
 }));
 
 vi.mock("../context/CartContext", () => ({
@@ -16,6 +17,10 @@ vi.mock("../context/CartContext", () => ({
 
 vi.mock("../context/AuthContext", () => ({
   useAuth: () => ({ hasRole: mocks.hasRole }),
+}));
+
+vi.mock("../utils/nativeFeedback", () => ({
+  hapticTap: mocks.hapticTap,
 }));
 
 const product = {
@@ -74,6 +79,7 @@ describe("ProductCard", () => {
     await user.click(screen.getByRole("button", { name: "Añadir Servomotor X1 al carrito" }));
 
     expect(mocks.add).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
+    expect(mocks.hapticTap).toHaveBeenCalled();
   });
 
   it("disables the add button when there is no stock", () => {

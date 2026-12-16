@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { categoryIcon, money } from "../utils/format";
 import { canShop as userCanShop } from "../utils/roles";
 import { safeImageUrl } from "../utils/urls";
+import { hapticTap } from "../utils/nativeFeedback";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
 
@@ -44,7 +45,10 @@ function ProductCard({ product }) {
           {canShop && (
             <button
               className="btn sm primary"
-              onClick={() => add(product)}
+              onClick={() => {
+                add(product);
+                hapticTap();
+              }}
               disabled={product.stock <= 0}
               aria-label={`Añadir ${product.name} al carrito`}
             >

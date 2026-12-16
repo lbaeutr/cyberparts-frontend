@@ -128,6 +128,25 @@ describe("AppLayout", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("shows the mobile tab bar only on small screens", () => {
+    renderLayout();
+    expect(screen.queryByRole("navigation", { name: "Navegación móvil" })).not.toBeInTheDocument();
+
+    Object.defineProperty(window, "innerWidth", {
+      writable: true,
+      configurable: true,
+      value: 500,
+    });
+    renderLayout();
+
+    const tabbar = screen.getByRole("navigation", { name: "Navegación móvil" });
+    expect(within(tabbar).getByRole("link", { name: "Catálogo" })).toHaveAttribute("href", "/");
+    expect(within(tabbar).getByRole("link", { name: "Pedidos" })).toHaveAttribute(
+      "href",
+      "/pedidos"
+    );
+  });
+
   it("moves focus into the sidebar when it opens on small screens", async () => {
     Object.defineProperty(window, "innerWidth", {
       writable: true,

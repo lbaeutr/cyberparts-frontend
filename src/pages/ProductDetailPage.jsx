@@ -5,7 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { productsApi } from "../api/services";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { categoryIcon, money } from "../utils/format";
+import { hapticTap } from "../utils/nativeFeedback";
+import { shareProduct } from "../utils/share";
 import { canShop as userCanShop } from "../utils/roles";
 import { safeImageUrl } from "../utils/urls";
 
@@ -13,8 +16,10 @@ export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { add } = useCart();
+  const { notify } = useToast();
   const { hasRole } = useAuth();
   const [qty, setQty] = useState(1);
+  const [sharing, setSharing] = useState(false);
 
   const {
     data: product,
@@ -61,6 +66,19 @@ export default function ProductDetailPage() {
   const canShop = userCanShop(hasRole);
   const imageUrl = safeImageUrl(product.image_url);
 
+  const handleShare = async () => {
+    setSharing(true);
+    try {
+      const result = await shareProduct(product);
+      if (result === "copied") notify("Enlace del producto copiado al portapapeles.", "ok");
+      if (result === "unavailable") notify("Este dispositivo no permite compartir.", "error");
+    } catch {
+      notify("No se pudo compartir el producto.", "error");
+    } finally {
+      setSharing(false);
+    }
+  };
+
   return (
     <>
       <div className="page-head">
@@ -88,6 +106,18 @@ export default function ProductDetailPage() {
             Disponibilidad: {product.stock} unidades
           </p>
 
+          <div className="row" style={{ marginTop: "0.75rem" }}>
+            <button
+              type="button"
+              className="btn sm ghost"
+              onClick={handleShare}
+              disabled={sharing}
+              aria-label={`Compartir ${product.name}`}
+            >
+              {sharing ? "Compartiendo..." : "Compartir"}
+            </button>
+          </div>
+
           {canShop && (
             <div className="row" style={{ marginTop: "1rem" }}>
               <input
@@ -104,6 +134,7 @@ export default function ProductDetailPage() {
                 disabled={product.stock <= 0}
                 onClick={() => {
                   add(product, qty);
+                  hapticTap();
                   navigate("/carrito");
                 }}
               >

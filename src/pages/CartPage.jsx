@@ -8,6 +8,7 @@ import { useToast } from "../context/ToastContext";
 import { ordersApi, productsApi } from "../api/services";
 import { money } from "../utils/format";
 import { getErrorMessage } from "../utils/errors";
+import { hapticSuccess } from "../utils/nativeFeedback";
 
 export default function CartPage() {
   const { items, setQuantity, remove, clear } = useCart();
@@ -57,6 +58,7 @@ export default function CartPage() {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
       notify("Pedido creado correctamente.");
+      hapticSuccess();
       navigate("/pedidos");
     } catch (err) {
       setError(getErrorMessage(err, "No se pudo procesar el pedido"));

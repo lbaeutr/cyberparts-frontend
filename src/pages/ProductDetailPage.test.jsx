@@ -8,6 +8,7 @@ import ProductDetailPage from "./ProductDetailPage";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
+  shareProduct: vi.fn(),
   auth: { current: {} },
 }));
 
@@ -19,6 +20,10 @@ vi.mock("../api/services", () => ({
     update: vi.fn(),
     remove: vi.fn(),
   },
+}));
+
+vi.mock("../utils/share", () => ({
+  shareProduct: mocks.shareProduct,
 }));
 
 vi.mock("../context/AuthContext", () => ({
@@ -114,5 +119,35 @@ describe("ProductDetailPage", () => {
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
 
     expect(await screen.findByText("Servomotor X1")).toBeInTheDocument();
+  });
+
+  it("shares the product and confirms when the link is copied", async () => {
+    mocks.shareProduct.mockResolvedValue("copied");
+    const user = userEvent.setup();
+    renderDetail();
+    await screen.findByText("Servomotor X1");
+
+    await user.click(screen.getByRole("button", { name: "Compartir Servomotor X1" }));
+
+    expect(mocks.shareProduct).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+    expect(
+      await screen.findByText("Enlace del producto copiado al portapapeles.")
+    ).toBeInTheDocument();
+  });
+
+  it("notifies when sharing is unavailable or fails", async () => {
+    mocks.shareProduct.mockResolvedValueOnce("unavailable");
+    const user = userEvent.setup();
+    renderDetail();
+    await screen.findByText("Servomotor X1");
+
+    await user.click(screen.getByRole("button", { name: "Compartir Servomotor X1" }));
+
+    expect(await screen.findByText("Este dispositivo no permite compartir.")).toBeInTheDocument();
+
+    mocks.shareProduct.mockRejectedValueOnce(new Error("boom"));
+    await user.click(screen.getByRole("button", { name: "Compartir Servomotor X1" }));
+
+    expect(await screen.findByText("No se pudo compartir el producto.")).toBeInTheDocument();
   });
 });
