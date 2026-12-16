@@ -49,6 +49,7 @@ async function fillPassword(user, { current, next, confirm }) {
 
 describe("ProfilePage", () => {
   afterEach(() => {
+    delete window.Capacitor;
     vi.restoreAllMocks();
   });
 
@@ -77,6 +78,18 @@ describe("ProfilePage", () => {
     expect(screen.getByText("trinity")).toBeInTheDocument();
     expect(screen.getByText("trinity@test.dev")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Vincular GitHub" })).toBeInTheDocument();
+  });
+
+  it("hides the github link action on native", async () => {
+    window.Capacitor = { isNativePlatform: () => true };
+    renderWithProviders(<ProfilePage />);
+
+    expect(
+      await screen.findByText(
+        "La vinculación de nuevas cuentas de GitHub solo está disponible en la web."
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Vincular GitHub" })).not.toBeInTheDocument();
   });
 
   it("shows the linked github account", async () => {

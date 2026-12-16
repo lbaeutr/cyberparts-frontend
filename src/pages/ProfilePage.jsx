@@ -8,6 +8,7 @@ import { useToast } from "../context/ToastContext";
 import { getErrorMessage } from "../utils/errors";
 import { ROLE_LABEL } from "../utils/format";
 import { redirectTo } from "../utils/navigation";
+import { isNativePlatform } from "../utils/platform";
 
 const OAUTH_MESSAGES = {
   access_denied: "Cancelaste la autorización en GitHub.",
@@ -236,12 +237,20 @@ export default function ProfilePage() {
             </>
           ) : (
             <>
-              <p className="muted" style={{ fontSize: "0.85rem" }}>
-                Vincula tu cuenta de GitHub para entrar con ella manteniendo el mismo usuario.
-              </p>
-              <button className="btn github" onClick={startLink} disabled={linking}>
-                {linking ? "Redirigiendo..." : "Vincular GitHub"}
-              </button>
+              {isNativePlatform() ? (
+                <p className="muted" style={{ fontSize: "0.85rem" }}>
+                  La vinculación de nuevas cuentas de GitHub solo está disponible en la web.
+                </p>
+              ) : (
+                <>
+                  <p className="muted" style={{ fontSize: "0.85rem" }}>
+                    Vincula tu cuenta de GitHub para entrar con ella manteniendo el mismo usuario.
+                  </p>
+                  <button className="btn github" onClick={startLink} disabled={linking}>
+                    {linking ? "Redirigiendo..." : "Vincular GitHub"}
+                  </button>
+                </>
+              )}
             </>
           )}
         </div>
